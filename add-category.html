@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="home.png" type="image">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Add Category - REVA Food Corner</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a, #020617);
+    font-family: 'Segoe UI', sans-serif;
+    color: #f1f5f9;
+}
+
+/* Header */
+header {
+    background: rgba(15,23,42,0.9);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 12px;
+    margin: 20px;
+}
+
+header h3 {
+    color: #22d3ee;
+    font-weight: 700;
+    margin: 0;
+}
+
+.nav-btn {
+    border-radius: 25px;
+    font-weight: 600;
+    border: 2px solid #22d3ee;
+    color: #22d3ee;
+    background: transparent;
+    padding: 6px 18px;
+    transition: 0.3s;
+}
+
+.nav-btn:hover {
+    background: #22d3ee;
+    color: #020617;
+}
+
+/* Card */
+.card {
+    background: rgba(15,23,42,0.9);
+    border-radius: 22px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    padding: 35px 30px;
+    margin-bottom: 30px;
+    animation: fadeUp 0.6s ease;
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(25px);}
+    to { opacity: 1; transform: translateY(0);}
+}
+
+/* Form */
+.form-label {
+    font-weight: 600;
+    color: #cbd5f5;
+}
+.form-control, textarea {
+    border-radius: 12px;
+    padding: 12px;
+    background: #020617;
+    border: 2px solid #1e293b;
+    color: #f1f5f9;
+}
+.form-control::placeholder {
+    color: #64748b;
+}
+.form-control:focus, textarea:focus {
+    border-color: #22d3ee;
+    box-shadow: 0 0 0 0.2rem rgba(34,211,238,0.25);
+    background: #020617;
+}
+
+/* Button */
+.btn-accent {
+    background: #22d3ee;
+    color: #020617;
+    border-radius: 25px;
+    font-weight: 600;
+    padding: 10px 30px;
+    border: none;
+    transition: all 0.3s ease;
+}
+.btn-accent:hover {
+    background: #0ea5e9;
+    color: #fff;
+}
+
+/* List */
+.list-group-item {
+    background: rgba(15,23,42,0.7);
+    color: #f1f5f9;
+    border-radius: 12px;
+    border: none;
+    margin-bottom: 10px;
+}
+.list-group-item .desc {
+    font-size: 0.9rem;
+    color: #94a3b8;
+}
+.badge {
+    font-weight: 600;
+}
+
+.container {
+    max-width: 800px;
+}
+</style>
+</head>
+
+<body>
+
+<script>
+if(localStorage.getItem("adminLoggedIn")!=="true"){
+  window.location.href="admin-login.html";
+}
+</script>
+
+<header>
+    <h3><i class="bi bi-folder-plus"></i> Add Category</h3>
+    <a href="dashboard.html" class="nav-btn">⬅ Dashboard</a>
+</header>
+
+<div class="container my-5">
+
+<div id="message"></div>
+
+<div class="card">
+<h5 class="fw-bold mb-3">Create New Category</h5>
+
+<form id="categoryForm">
+
+<div class="mb-3">
+  <label class="form-label">Category Name</label>
+  <input type="text" id="cname" class="form-control"
+         placeholder="Enter category name" required>
+</div>
+
+<div class="mb-3">
+  <label class="form-label">Description</label>
+  <textarea id="description" class="form-control"
+            rows="2" placeholder="Short description (optional)"></textarea>
+</div>
+
+<button type="submit" class="btn btn-accent">
+  <i class="bi bi-plus-circle"></i> Add Category
+</button>
+
+</form>
+</div>
+
+<div class="card">
+<h5 class="fw-bold mb-3">Existing Categories</h5>
+<ul id="categoryList" class="list-group"></ul>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const supabaseUrl="https://ioxvbpthqdbodzrzoobk.supabase.co";
+const supabaseKey="sb_publishable_N7JaJC0pBOqyl7cqHh8TYw_9YixTH1u";
+const supabase1=supabase.createClient(supabaseUrl,supabaseKey);
+
+/* Load categories */
+async function loadCategories(){
+  const {data,error}=await supabase1
+    .from("catagories")
+    .select("cid,cname,description,enabled")
+    .order("cid");
+
+  const list=document.getElementById("categoryList");
+  list.innerHTML="";
+
+  if(error) return console.error(error);
+
+  if(!data||!data.length){
+    list.innerHTML=`<li class="list-group-item text-muted">No categories found</li>`;
+    return;
+  }
+
+  data.forEach(cat=>{
+    list.innerHTML+=`
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>${cat.cname}</strong>
+          <span class="badge ${cat.enabled?'bg-success':'bg-secondary'}">
+            ${cat.enabled?'Enabled':'Disabled'}
+          </span>
+        </div>
+        <div class="desc mt-1">
+          ${cat.description || "No description"}
+        </div>
+      </li>
+    `;
+  });
+}
+
+/* Add category */
+document.getElementById("categoryForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const cname=document.getElementById("cname").value.trim();
+  const description=document.getElementById("description").value.trim();
+  if(!cname) return;
+
+  const {error}=await supabase1
+    .from("catagories")
+    .insert([{cname,description,enabled:true}]);
+
+  const msg=document.getElementById("message");
+
+  if(error){
+    msg.innerHTML=`<div class="alert alert-danger">${error.message}</div>`;
+  }else{
+    msg.innerHTML=`<div class="alert alert-success">Category added successfully</div>`;
+    document.getElementById("categoryForm").reset();
+    loadCategories();
+  }
+});
+
+loadCategories();
+</script>
+
+</body>
+</html>
