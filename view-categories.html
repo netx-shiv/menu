@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <link rel="icon" href="home.png" type="image">
+<link rel="icon" href="home.png" type="image">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>View Categories | REVA Food Corner</title>
@@ -16,24 +16,12 @@ body{
   font-family:'Segoe UI', sans-serif;
   color:#f1f5f9;
 }
-
-/* Card */
 .card{
   background: rgba(15,23,42,0.9);
   border-radius:22px;
   padding:35px 30px;
   box-shadow:0 25px 60px rgba(0,0,0,0.6);
-  backdrop-filter: blur(10px);
-  animation: fadeUp 0.6s ease;
 }
-
-/* Fade up animation */
-@keyframes fadeUp{
-  from {opacity:0; transform: translateY(25px);}
-  to {opacity:1; transform: translateY(0);}
-}
-
-/* Header */
 .page-header{
   display:flex;
   justify-content:space-between;
@@ -50,53 +38,29 @@ body{
   border:2px solid #22d3ee;
   color:#22d3ee;
   padding:6px 18px;
-  transition:0.3s;
 }
 .btn-back:hover{
   background:#22d3ee;
   color:#020617;
 }
-
-/* Table */
 .table{
-  border-radius:12px;
-  overflow:hidden;
   background: rgba(0,0,0,0.15);
 }
 .table thead{
   background:#1e293b;
   color:#22d3ee;
 }
-.table th{
-  font-weight:600;
-}
-.table tbody tr:hover{
-  background: rgba(34,211,238,0.05);
-}
 .desc{
   font-size:.9rem;
   color:#94a3b8;
 }
-
-/* Toggle Switch */
-.toggle-switch{
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
 .form-check-input{
   width:50px;
   height:26px;
-  cursor:pointer;
 }
 .form-check-input:checked{
-  background-color:#22d3ee;
+  background:#22d3ee;
   border-color:#22d3ee;
-}
-.form-check-label{
-  font-weight:600;
-  color:#f1f5f9;
-  user-select:none;
 }
 </style>
 </head>
@@ -152,58 +116,51 @@ async function loadCategories(){
 
   if(error){showAlert(error.message,"danger");return;}
 
-  if(!data||!data.length){
-    tbody.innerHTML=`<tr><td colspan="4" class="text-center text-muted">No categories found.</td></tr>`;
+  if(!data.length){
+    tbody.innerHTML=`<tr><td colspan="4" class="text-center text-muted">No categories found</td></tr>`;
     return;
   }
 
-  data.forEach((cat,index)=>{
+  data.forEach((cat,i)=>{
     const tr=document.createElement("tr");
-    if(!cat.enabled) tr.classList.add("text-muted");
-
     tr.innerHTML=`
-      <td>${index+1}</td>
+      <td>${i+1}</td>
       <td><strong>${cat.cname}</strong></td>
       <td class="desc">${cat.description || "No description"}</td>
-      <td>
-        <div class="toggle-switch">
-          <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox"
-              id="toggle${cat.cid}" ${cat.enabled?"checked":""}>
-            <label class="form-check-label" for="toggle${cat.cid}">
-              ${cat.enabled?"On":"Off"}
-            </label>
-          </div>
-          <a href="edit-category.html?cid=${cat.cid}"
-             class="btn btn-primary btn-sm">Edit</a>
+      <td class="d-flex gap-2">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox"
+            ${cat.enabled?"checked":""} id="toggle${cat.cid}">
         </div>
+        <a href="edit-category.html?cid=${cat.cid}" class="btn btn-primary btn-sm">Edit</a>
+        <button class="btn btn-danger btn-sm" onclick="deleteCategory(${cat.cid})">
+          <i class="bi bi-trash"></i>
+        </button>
       </td>
     `;
-
     tbody.appendChild(tr);
 
-    const checkbox=tr.querySelector(`#toggle${cat.cid}`);
-    const label=tr.querySelector(`label[for="toggle${cat.cid}"]`);
-
-    checkbox.addEventListener("change",async function(){
-      const isEnabled=this.checked;
-      label.innerText=isEnabled?"On":"Off";
-
-      const {error}=await supabase1
-        .from("catagories")
-        .update({enabled:isEnabled})
-        .eq("cid",cat.cid);
-
-      if(error){alert(error.message);loadCategories();return;}
-
-      await supabase1
-        .from("menu")
-        .update({enabled:isEnabled})
-        .eq("cid",cat.cid);
-
+    tr.querySelector(`#toggle${cat.cid}`).addEventListener("change",async e=>{
+      const enabled=e.target.checked;
+      await supabase1.from("catagories").update({enabled}).eq("cid",cat.cid);
+      await supabase1.from("menu").update({enabled}).eq("cid",cat.cid);
       loadCategories();
     });
   });
+}
+
+window.deleteCategory=async function(cid){
+  if(!confirm("⚠️ This will delete the category AND all menu items inside it.\n\nContinue?")) return;
+
+  await supabase1.from("menu").delete().eq("cid",cid);
+  const {error}=await supabase1.from("catagories").delete().eq("cid",cid);
+
+  if(error){
+    showAlert(error.message,"danger");
+  }else{
+    showAlert("Category deleted successfully","success");
+    loadCategories();
+  }
 }
 
 function showAlert(msg,type){
@@ -211,7 +168,7 @@ function showAlert(msg,type){
     `<div class="alert alert-${type}">${msg}</div>`;
 }
 
-await loadCategories();
+loadCategories();
 
 })();
 </script>
